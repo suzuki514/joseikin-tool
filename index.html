@@ -287,8 +287,8 @@
   <div class="section" data-show-for="計画届">
     <h2>7. 訓練時間・訓練種別（手動）</h2>
     <div class="grid">
-      <div class="label">総訓練時間数</div><div class="input"><input type="number" id="総訓練時間" step="0.5"></div><div class="hint">時間</div>
-      <div class="label">OFF-JT実訓練時間数</div><div class="input"><input type="number" id="OFF-JT時間" step="0.5"></div><div class="hint">時間</div>
+      <div class="label">総訓練時間数</div><div class="input"><input type="number" id="総訓練時間" step="0.5"></div><div class="hint">時間（23時間30分は 23.5 と入力）</div>
+      <div class="label">OFF-JT実訓練時間数</div><div class="input"><input type="number" id="OFF-JT時間" step="0.5"></div><div class="hint">時間（23時間30分は 23.5 と入力）</div>
       <div class="label">OJT総訓練時間数</div><div class="input"><input type="number" id="OJT時間" step="0.5"></div><div class="hint">該当時のみ</div>
       <div class="label">OFF-JT訓練種別</div>
       <div class="input">
@@ -856,6 +856,15 @@ function setCells(xml, cellMap) {
 }
 
 // ====================== Form-specific cell map builders ======================
+// 時間数（小数可）を「時間」セルと「分」セルに分けてセット。端数がなければ「分」は空欄のまま
+function setHoursMinutes(m, value, hourCell, minuteCell) {
+  const n = parseFloat(value);
+  if (isNaN(n)) return;
+  const total = Math.round(n * 60);
+  m[hourCell] = Math.floor(total / 60);
+  if (total % 60) m[minuteCell] = total % 60;
+}
+
 function buildMap_1_1(d) {
   const m = {};
   if (d.申請日) { const dt = new Date(d.申請日); m['AL5'] = dt.getFullYear(); m['AR5'] = dt.getMonth()+1; m['AU5'] = dt.getDate(); }
@@ -890,9 +899,10 @@ function buildMap_1_1(d) {
   if (d.機関所在地) m['K47'] = d.機関所在地;
   if (d.実施場所) m['K48'] = d.実施場所;
   // 訓練実施方法: フォームコントロールで処理
-  if (d.総訓練時間 !== null && d.総訓練時間 !== '' && !isNaN(parseFloat(d.総訓練時間))) m['R51'] = parseFloat(d.総訓練時間);
-  if (d['OFF-JT時間'] !== null && d['OFF-JT時間'] !== '') m['R52'] = parseFloat(d['OFF-JT時間']);
-  if (d['OJT時間'] !== null && d['OJT時間'] !== '') m['AM52'] = parseFloat(d['OJT時間']);
+  // 訓練時間: 小数入力（例 23.5）は「時間」欄と「分」欄に分けて転記（23時間30分）
+  setHoursMinutes(m, d.総訓練時間, 'R51', 'Y51');
+  setHoursMinutes(m, d['OFF-JT時間'], 'R52', 'Y52');
+  setHoursMinutes(m, d['OJT時間'], 'AM52', 'AT52');
   if (d.機関名称) m['R66'] = d.機関名称;
   if (d.機関代表者) m['AM66'] = d.機関代表者;
   if (d.機関所在地) m['R67'] = d.機関所在地;
